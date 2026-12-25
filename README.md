@@ -1,5 +1,14 @@
-# Document Processing API 
-                          
+# Async Document Processing API 
+
+## Overview
+An asynchronous, event-driven document extraction API, as a self-hosted alternative to managed document parsers like LlamaParse.
+
+## Tech Stack
+* **Language:** Python 3.12+
+* **API:** FastAPI, Pydantic v2, Uvicorn
+* **Data Layer:** PostgreSQL with PGVector, Alembic, SQLAlchemy v2
+* **Observability**: Structlog 
+* **DevOps:** Docker, Docker-Compose, GitHub Actions
 
 ## Quick Start 
 
