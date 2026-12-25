@@ -1,7 +1,7 @@
-# Async Document Processing API 
+# Async Document Parsing API
 
 ## Overview
-An asynchronous, event-driven document extraction API, as a self-hosted alternative to managed document parsers like LlamaParse.
+An asynchronous, event-driven document parsing API built as a self-hosted alternative to managed document parsers like LlamaParse. Supports RAG and agentic workflows by converting unstructured PDFs, DOCX files, and scanned images into validated JSON schemas.
 
 ## Tech Stack
 * **Language:** Python 3.12+
@@ -18,8 +18,8 @@ An asynchronous, event-driven document extraction API, as a self-hosted alternat
 ### Running the Service 
 1. Clone the repository and navigate to the folder:
    ```bash
-   git clone https://github.com/stephanie-apps/agentic-async-document-processing-api
-   cd agentic-async-document-processing-api
+   git clone https://github.com/stephanie-apps/async-document-parsing-api
+   cd async-document-parsing-api
    ```
 
 2. Rename the `.env.example` file in the root directory to `.env` and populate with your values
