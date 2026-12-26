@@ -2,34 +2,100 @@ services:
   api:
     image: ghcr.io/${REPOSITORY_NAME}:latest
     restart: always
-    environment:
-      - POSTGRES_USER
-      - POSTGRES_DB
-      - POSTGRES_PASSWORD
-      - POSTGRES_HOST
-      - POSTGRES_PORT
+    env_file:
+      - .env
     ports:
-      - "8000:8000"  
+      - "8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      rustfs-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  arq:
+    image: ghcr.io/${REPOSITORY_NAME}:latest
+    command: uv run arq app.arq.WorkerSettings
+    restart: unless-stopped
+    env_file:
+      - .env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      rustfs-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  migrate:
+    image: ghcr.io/${REPOSITORY_NAME}:latest
+    command: uv run alembic upgrade head
+    env_file:
+      - .env
     depends_on:
       postgres:
         condition: service_healthy
 
+  rustfs-init:
+    image: rustfs/rc:latest
+    env_file:
+      - .env
+    depends_on:
+      rustfs:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      rc alias set local http://rustfs:9000 $${S3_ACCESS_KEY} $${S3_SECRET_KEY};
+      rc mb local/$${S3_BUCKET_NAME};
+      "
+
   postgres:
-    image: pgvector/pgvector:pg17
+    image: postgres:17-alpine
     restart: always
+    env_file:
+      - .env
     environment:
-      - POSTGRES_USER    
+      - POSTGRES_USER
       - POSTGRES_PASSWORD
       - POSTGRES_DB
     volumes:
-      - postgres_data:/var/lib/postgresql/data 
+      - postgres_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 10s
       timeout: 5s
       retries: 5
 
-      
-volumes:
-  postgres_data: 
+  redis:
+    image: redis:7-alpine
+    restart: always
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
+  rustfs:
+    image: rustfs/rustfs:latest
+    restart: always
+    env_file:
+      - .env
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY}
+      RUSTFS_CONSOLE_ENABLE: "false"
+    volumes:
+      - rustfs_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9000/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  postgres_data:
+  redis_data:
+  rustfs_data:

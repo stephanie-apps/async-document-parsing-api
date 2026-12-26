@@ -21,9 +21,15 @@ class AppSettings(BaseSettings):
     postgres_port: int = 5432
 
     groq_api_key: SecretStr
-    # prompts_dir: DirectoryPath = Field(
-    #    default_factory=lambda: BASE_DIR / "features" / "agent" / "v1" / "prompts"
-    # )
+    parser_llm_model: str = "groq:openai/gpt-oss-120b"
+    vision_llm_model: str = "groq:meta-llama/llama-4-scout-17b-16e-instruct"
+    classifier_llm_model: str = "groq:llama-3.1-8b-instant"
+    s3_endpoint_url: str | None = "http://rustfs:9000"
+    s3_access_key: SecretStr
+    s3_secret_key: SecretStr
+    s3_bucket_name: str = "documents"
+    s3_region: str = "us-east-1"
+    redis_url: str = "redis://redis:6379/0"
 
     @computed_field
     @property

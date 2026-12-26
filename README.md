@@ -6,7 +6,8 @@ An asynchronous, event-driven document parsing API built as a self-hosted altern
 ## Tech Stack
 * **Language:** Python 3.12+
 * **API:** FastAPI, Pydantic v2, Uvicorn
-* **Data Layer:** PostgreSQL with PGVector, Alembic, SQLAlchemy v2
+* **Data Layer:** PostgreSQL, Alembic, SQLAlchemy v2, Redis, ARQ, RustFS (object storage)
+* **LLM & Document Parsers:** LangChain, Groq
 * **Observability**: Structlog 
 * **DevOps:** Docker, Docker-Compose, GitHub Actions
 
@@ -14,6 +15,8 @@ An asynchronous, event-driven document parsing API built as a self-hosted altern
 
 ### Prerequisites
 * Docker and Docker-Compose installed.
+* Active Groq API key.
+
 
 ### Running the Service 
 1. Clone the repository and navigate to the folder:

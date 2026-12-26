@@ -1,37 +1,117 @@
 services:
   api:
+    image: document-parser-api
     build:
       context: .
-      target: dev 
+      target: dev
     ports:
       - "8000:8000"
     volumes:
-      - .:/app 
+      - .:/app
     restart: always
+    env_file:
+      - .env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      rustfs-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  arq:
+    image: document-parser-api
+    build:
+      context: .
+      target: dev
+    command: uv run arq app.arq.WorkerSettings
+    volumes:
+      - .:/app
+    restart: unless-stopped
+    env_file:
+      - .env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      rustfs-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  migrate:
+    image: document-parser-api
+    build:
+      context: .
+      target: dev
+    volumes:
+        - .:/app
+    command: uv run alembic upgrade head
     env_file:
       - .env
     depends_on:
       postgres:
         condition: service_healthy
 
+  rustfs-init:
+    image: rustfs/rc:latest
+    env_file:
+      - .env
+    depends_on:
+      rustfs:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      rc alias set local http://rustfs:9000 $${S3_ACCESS_KEY} $${S3_SECRET_KEY};
+      rc mb local/$${S3_BUCKET_NAME};
+      "
+
+
   postgres:
-    image: pgvector/pgvector:pg17
+    image: postgres:17-alpine
     restart: always
+    env_file:
+      - .env
     environment:
-      - POSTGRES_USER     
+      - POSTGRES_USER
       - POSTGRES_PASSWORD
       - POSTGRES_DB
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
-      - "127.0.0.1:5432:5432"      
+      - "127.0.0.1:5432:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 10s
       timeout: 5s
       retries: 5
 
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  rustfs:
+    image: rustfs/rustfs:latest
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    env_file:
+      - .env
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:-rustfsadmin}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:-rustfsadmin}
+      RUSTFS_CONSOLE_ENABLE: "true"
+    volumes:
+      - rustfs_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
 volumes:
-  postgres_data: 
-
+  postgres_data:
+  rustfs_data:
